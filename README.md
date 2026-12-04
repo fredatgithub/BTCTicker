@@ -11,6 +11,10 @@ Application de bureau WPF qui affiche le cours spot du Bitcoin fourni par Coinba
 - Conservation des relevés bruts au fil de l’eau dans un fichier JSON Lines par paire. Au lancement et lors d’un changement de paire, l’application recharge les données du fichier correspondant. Le graphique agrège les points pour limiter son utilisation mémoire; les relevés bruts ne sont pas supprimés.
 - Mémorisation de la paire, de l’intervalle et de la langue choisis.
 
+## Capture d’écran / Screenshot
+
+![Capture d’écran de BTC Ticker affichant le cours BTC/EUR et son historique](sample1-2026-12-04_15-57-46.png)
+
 ## Prérequis
 
 - Windows
