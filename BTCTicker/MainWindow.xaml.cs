@@ -18,8 +18,8 @@ namespace BTCTicker
     private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
     private static readonly TradingPair[] TradingPairs =
     [
-      new("BTC/EUR", "BTC-EUR", "BITCOIN / EURO", "€"),
-      new("BTC/DOL", "BTC-USD", "BITCOIN / DOLLAR", "$")
+      new("BTC/EUR", "BTC-EUR", "BITCOIN / EURO", "€", "EUR"),
+      new("BTC/DOL", "BTC-USD", "BITCOIN / DOLLAR", "$", "USD")
     ];
 
     private readonly DispatcherTimer _refreshTimer = new()
@@ -31,16 +31,22 @@ namespace BTCTicker
     private TradingPair _selectedPair = TradingPairs[0];
     private bool _isRefreshing;
     private bool _refreshPending;
+    private string? _settingsLoadError;
 
     public MainWindow()
     {
       InitializeComponent();
 
-      RefreshIntervalComboBox.SelectedIndex = 1;
-      RefreshIntervalComboBox.SelectionChanged += RefreshIntervalComboBox_SelectionChanged;
-
+      var settings = LoadSettings();
+      _selectedPair = TradingPairs.FirstOrDefault(pair => pair.ProductId == settings.ProductId)
+        ?? TradingPairs[0];
       PairComboBox.ItemsSource = TradingPairs;
-      PairComboBox.SelectedIndex = 0;
+      PairComboBox.SelectedItem = _selectedPair;
+      UpdatePairDisplay(_selectedPair);
+
+      RefreshIntervalComboBox.SelectedIndex = settings.RefreshIntervalSeconds == 1 ? 0 : 1;
+      _refreshTimer.Interval = TimeSpan.FromSeconds(settings.RefreshIntervalSeconds);
+      RefreshIntervalComboBox.SelectionChanged += RefreshIntervalComboBox_SelectionChanged;
       PairComboBox.SelectionChanged += PairComboBox_SelectionChanged;
 
       _refreshTimer.Tick += async (_, _) => await RefreshPriceAsync();
@@ -48,6 +54,10 @@ namespace BTCTicker
       {
         _refreshTimer.Start();
         _ = RefreshPriceAsync();
+        if (_settingsLoadError is not null)
+        {
+          ShowError(_settingsLoadError);
+        }
       };
       Closed += (_, _) =>
       {
@@ -79,6 +89,8 @@ namespace BTCTicker
           _ = RefreshPriceAsync();
         }
       }
+
+      SaveSettings();
     }
 
     private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -89,9 +101,8 @@ namespace BTCTicker
       }
 
       _selectedPair = pair;
+      UpdatePairDisplay(pair);
       _history.Clear();
-      PairTitle.Text = pair.Title;
-      CurrencySymbol.Text = $" {pair.Symbol}";
       PriceText.Text = "--";
       StatusText.Text = "Changement de paire…";
       StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
@@ -105,6 +116,14 @@ namespace BTCTicker
       {
         _ = RefreshPriceAsync();
       }
+
+      SaveSettings();
+    }
+
+    private void UpdatePairDisplay(TradingPair pair)
+    {
+      PairTitle.Text = pair.Title;
+      CurrencySymbol.Text = $" {pair.Symbol}";
     }
 
     private async Task RefreshPriceAsync()
@@ -136,16 +155,38 @@ namespace BTCTicker
           return;
         }
 
-        var timestamp = DateTimeOffset.Now;
-        _history.Add(new PricePoint(timestamp, price));
+        var point = new PricePoint(DateTimeOffset.Now, price);
+        _history.Add(point);
         if (_history.Count > MaxHistoryPoints)
         {
           _history.RemoveAt(0);
         }
 
         PriceText.Text = price.ToString("N2", FrenchCulture);
-        StatusText.Text = $"Mis à jour à {timestamp.ToString("HH:mm:ss", FrenchCulture)} · actualisation chaque minute";
         RenderChart();
+        try
+        {
+          await SavePriceAsync(selectedPair, point, _lifetimeCancellation.Token);
+          if (selectedPair == _selectedPair)
+          {
+            var interval = (RefreshIntervalComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString();
+            StatusText.Text = $"Mis à jour à {point.Timestamp.ToString("HH:mm:ss", FrenchCulture)} · intervalle : {interval}";
+          }
+        }
+        catch (IOException ex)
+        {
+          if (selectedPair == _selectedPair)
+          {
+            ShowError($"Cours récupéré, mais enregistrement JSON impossible : {ex.Message}");
+          }
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+          if (selectedPair == _selectedPair)
+          {
+            ShowError($"Cours récupéré, mais accès au fichier JSON refusé : {ex.Message}");
+          }
+        }
       }
       catch (OperationCanceledException) when (_lifetimeCancellation.IsCancellationRequested)
       {
@@ -187,6 +228,87 @@ namespace BTCTicker
           _ = RefreshPriceAsync();
         }
       }
+    }
+
+    private static async Task SavePriceAsync(
+      TradingPair pair,
+      PricePoint point,
+      CancellationToken cancellationToken)
+    {
+      var filePath = System.IO.Path.Combine(AppContext.BaseDirectory, $"{pair.ProductId}.jsonl");
+      var record = new SavedPriceRecord(point.Timestamp, pair.ProductId, pair.Currency, point.Price);
+      var jsonLine = JsonSerializer.Serialize(record) + Environment.NewLine;
+      await File.AppendAllTextAsync(filePath, jsonLine, cancellationToken);
+    }
+
+    private AppSettings LoadSettings()
+    {
+      var defaultSettings = new AppSettings(TradingPairs[0].ProductId, 60);
+      try
+      {
+        var json = File.ReadAllText(GetSettingsFilePath());
+        var settings = JsonSerializer.Deserialize<AppSettings>(json);
+        if (settings is not null &&
+            settings.ProductId is not null &&
+            TradingPairs.Any(pair => pair.ProductId == settings.ProductId) &&
+            settings.RefreshIntervalSeconds is 1 or 60)
+        {
+          return settings;
+        }
+
+        _settingsLoadError = "Le fichier settings.json contient des valeurs invalides. Les valeurs par défaut sont utilisées.";
+      }
+      catch (FileNotFoundException)
+      {
+        return defaultSettings;
+      }
+      catch (DirectoryNotFoundException)
+      {
+        return defaultSettings;
+      }
+      catch (IOException ex)
+      {
+        _settingsLoadError = $"Impossible de lire settings.json : {ex.Message}";
+      }
+      catch (UnauthorizedAccessException ex)
+      {
+        _settingsLoadError = $"Accès à settings.json refusé : {ex.Message}";
+      }
+      catch (JsonException ex)
+      {
+        _settingsLoadError = $"Le fichier settings.json est invalide : {ex.Message}";
+      }
+
+      return defaultSettings;
+    }
+
+    private void SaveSettings()
+    {
+      if (RefreshIntervalComboBox.SelectedItem is not ComboBoxItem intervalItem ||
+          !int.TryParse(intervalItem.Tag?.ToString(), CultureInfo.InvariantCulture, out var intervalSeconds))
+      {
+        return;
+      }
+
+      var settings = new AppSettings(_selectedPair.ProductId, intervalSeconds);
+      var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
+      try
+      {
+        File.WriteAllText(GetSettingsFilePath(), json);
+      }
+      catch (IOException ex)
+      {
+        ShowError($"Impossible d'enregistrer settings.json : {ex.Message}");
+      }
+      catch (UnauthorizedAccessException ex)
+      {
+        ShowError($"Accès à settings.json refusé : {ex.Message}");
+      }
+    }
+
+    private static string GetSettingsFilePath()
+    {
+      return System.IO.Path.Combine(AppContext.BaseDirectory, "settings.json");
     }
 
     private void ShowError(string message)
@@ -324,6 +446,10 @@ namespace BTCTicker
 
     private sealed record PricePoint(DateTimeOffset Timestamp, decimal Price);
 
-    private sealed record TradingPair(string DisplayName, string ProductId, string Title, string Symbol);
+    private sealed record SavedPriceRecord(DateTimeOffset Timestamp, string ProductId, string Currency, decimal Price);
+
+    private sealed record TradingPair(string DisplayName, string ProductId, string Title, string Symbol, string Currency);
+
+    private sealed record AppSettings(string ProductId, int RefreshIntervalSeconds);
   }
 }
