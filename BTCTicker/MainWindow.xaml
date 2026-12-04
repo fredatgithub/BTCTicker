@@ -83,6 +83,8 @@
                               Foreground="Black"
                               BorderBrush="#CBD5E1">
                         <ComboBoxItem Content="" Tag="1" />
+                        <ComboBoxItem Content="" Tag="5" />
+                        <ComboBoxItem Content="" Tag="10" />
                         <ComboBoxItem Content="" Tag="60" />
                         <ComboBox.ItemContainerStyle>
                             <Style TargetType="{x:Type ComboBoxItem}">

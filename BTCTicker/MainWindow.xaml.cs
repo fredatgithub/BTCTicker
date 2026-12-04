@@ -16,6 +16,7 @@ namespace BTCTicker
   {
     private const int MaxRenderedHistoryPoints = 1440;
     private const int CompactHistoryThreshold = MaxRenderedHistoryPoints * 2;
+    private static readonly int[] RefreshIntervals = [1, 5, 10, 60];
     private static readonly HttpClient HttpClient = new();
     private static readonly ResourceManager StringResources =
       new("BTCTicker.Strings", typeof(MainWindow).Assembly);
@@ -65,7 +66,7 @@ namespace BTCTicker
       LanguageComboBox.ItemsSource = Languages;
       LanguageComboBox.SelectedItem = _selectedLanguage;
 
-      RefreshIntervalComboBox.SelectedIndex = settings.RefreshIntervalSeconds == 1 ? 0 : 1;
+      RefreshIntervalComboBox.SelectedIndex = Array.IndexOf(RefreshIntervals, settings.RefreshIntervalSeconds);
       _refreshTimer.Interval = TimeSpan.FromSeconds(settings.RefreshIntervalSeconds);
       ApplyLocalization();
 
@@ -179,7 +180,9 @@ namespace BTCTicker
       HistoryLabel.Text = GetText("HistoryLabel");
 
       ((ComboBoxItem)RefreshIntervalComboBox.Items[0]).Content = GetText("IntervalSecond");
-      ((ComboBoxItem)RefreshIntervalComboBox.Items[1]).Content = GetText("IntervalMinute");
+      ((ComboBoxItem)RefreshIntervalComboBox.Items[1]).Content = GetText("IntervalFiveSeconds");
+      ((ComboBoxItem)RefreshIntervalComboBox.Items[2]).Content = GetText("IntervalTenSeconds");
+      ((ComboBoxItem)RefreshIntervalComboBox.Items[3]).Content = GetText("IntervalMinute");
 
       UpdatePairDisplay(_selectedPair);
       StatusText.Text = _history.Count > 0
@@ -497,7 +500,7 @@ namespace BTCTicker
         if (settings is not null &&
             settings.ProductId is not null &&
             TradingPairs.Any(pair => pair.ProductId == settings.ProductId) &&
-            settings.RefreshIntervalSeconds is 1 or 60)
+            RefreshIntervals.Contains(settings.RefreshIntervalSeconds))
         {
           if (settings.Language is null)
           {

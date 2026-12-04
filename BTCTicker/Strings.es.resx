@@ -10,6 +10,8 @@
   <data name="LanguageLabel" xml:space="preserve"><value>IDIOMA</value></data>
   <data name="RefreshIntervalLabel" xml:space="preserve"><value>INTERVALO</value></data>
   <data name="IntervalSecond" xml:space="preserve"><value>1 segundo</value></data>
+  <data name="IntervalFiveSeconds" xml:space="preserve"><value>5 segundos</value></data>
+  <data name="IntervalTenSeconds" xml:space="preserve"><value>10 segundos</value></data>
   <data name="IntervalMinute" xml:space="preserve"><value>1 minuto</value></data>
   <data name="PairLabel" xml:space="preserve"><value>PAR · COINBASE</value></data>
   <data name="HistoryLabel" xml:space="preserve"><value>Historial completo · puntos agrupados</value></data>
