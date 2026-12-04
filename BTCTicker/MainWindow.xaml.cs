@@ -14,7 +14,8 @@ namespace BTCTicker
 {
   public partial class MainWindow : Window
   {
-    private const int MaxHistoryPoints = 24 * 60;
+    private const int MaxRenderedHistoryPoints = 1440;
+    private const int CompactHistoryThreshold = MaxRenderedHistoryPoints * 2;
     private static readonly HttpClient HttpClient = new();
     private static readonly ResourceManager StringResources =
       new("BTCTicker.Strings", typeof(MainWindow).Assembly);
@@ -36,11 +37,14 @@ namespace BTCTicker
       Interval = TimeSpan.FromMinutes(1)
     };
     private readonly CancellationTokenSource _lifetimeCancellation = new();
+    private readonly SemaphoreSlim _historyFileSemaphore = new(1, 1);
     private readonly List<PricePoint> _history = [];
+    private CancellationTokenSource? _historyLoadCancellation;
     private TradingPair _selectedPair = TradingPairs[0];
     private LanguageOption _selectedLanguage = Languages[0];
     private CultureInfo _currentCulture = CultureInfo.GetCultureInfo("fr-FR");
     private bool _isRefreshing;
+    private bool _isLoadingHistory;
     private bool _refreshPending;
     private string? _settingsLoadErrorKey;
     private string? _settingsLoadErrorDetail;
@@ -70,8 +74,14 @@ namespace BTCTicker
       LanguageComboBox.SelectionChanged += LanguageComboBox_SelectionChanged;
 
       _refreshTimer.Tick += async (_, _) => await RefreshPriceAsync();
-      Loaded += (_, _) =>
+      Loaded += async (_, _) =>
       {
+        await LoadHistoryAsync(_selectedPair);
+        if (_lifetimeCancellation.IsCancellationRequested)
+        {
+          return;
+        }
+
         _refreshTimer.Start();
         _ = RefreshPriceAsync();
         if (_settingsLoadErrorKey is not null)
@@ -87,6 +97,7 @@ namespace BTCTicker
       Closed += (_, _) =>
       {
         _refreshTimer.Stop();
+        _historyLoadCancellation?.Cancel();
         _lifetimeCancellation.Cancel();
         _lifetimeCancellation.Dispose();
       };
@@ -133,13 +144,10 @@ namespace BTCTicker
       StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
       RenderChart();
 
-      if (_isRefreshing)
+      if (IsLoaded)
       {
         _refreshPending = true;
-      }
-      else if (IsLoaded)
-      {
-        _ = RefreshPriceAsync();
+        _ = LoadHistoryAsync(pair);
       }
 
       SaveSettings();
@@ -210,6 +218,12 @@ namespace BTCTicker
         return;
       }
 
+      if (_isLoadingHistory)
+      {
+        _refreshPending = true;
+        return;
+      }
+
       _isRefreshing = true;
       var selectedPair = _selectedPair;
       StatusText.Text = GetText("StatusFetching");
@@ -236,11 +250,7 @@ namespace BTCTicker
         }
 
         var point = new PricePoint(DateTimeOffset.Now, price);
-        _history.Add(point);
-        if (_history.Count > MaxHistoryPoints)
-        {
-          _history.RemoveAt(0);
-        }
+        AddHistoryPoint(_history, point);
 
         PriceText.Text = price.ToString("N2", _currentCulture);
         RenderChart();
@@ -301,7 +311,7 @@ namespace BTCTicker
       finally
       {
         _isRefreshing = false;
-        if (_refreshPending && !_lifetimeCancellation.IsCancellationRequested)
+        if (_refreshPending && !_isLoadingHistory && !_lifetimeCancellation.IsCancellationRequested)
         {
           _refreshPending = false;
           _ = RefreshPriceAsync();
@@ -309,7 +319,156 @@ namespace BTCTicker
       }
     }
 
-    private static async Task SavePriceAsync(
+    private async Task LoadHistoryAsync(TradingPair pair)
+    {
+      _historyLoadCancellation?.Cancel();
+      var cancellation = new CancellationTokenSource();
+      _historyLoadCancellation = cancellation;
+      _isLoadingHistory = true;
+
+      try
+      {
+        var loadedHistory = await ReadHistoryAsync(pair, cancellation.Token);
+        if (pair != _selectedPair)
+        {
+          return;
+        }
+
+        _history.Clear();
+        _history.AddRange(loadedHistory);
+        if (_history.Count > 0)
+        {
+          PriceText.Text = _history[^1].Price.ToString("N2", _currentCulture);
+        }
+        RenderChart();
+      }
+      catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+      {
+      }
+      catch (FileNotFoundException)
+      {
+      }
+      catch (DirectoryNotFoundException)
+      {
+      }
+      catch (IOException ex)
+      {
+        if (pair == _selectedPair)
+        {
+          ShowError(string.Format(_currentCulture, GetText("StatusHistoryReadError"), pair.DisplayName, ex.Message));
+        }
+      }
+      catch (UnauthorizedAccessException ex)
+      {
+        if (pair == _selectedPair)
+        {
+          ShowError(string.Format(_currentCulture, GetText("StatusHistoryAccessError"), pair.DisplayName, ex.Message));
+        }
+      }
+      catch (JsonException)
+      {
+        if (pair == _selectedPair)
+        {
+          ShowError(string.Format(_currentCulture, GetText("StatusHistoryInvalid"), pair.DisplayName));
+        }
+      }
+      catch (InvalidDataException)
+      {
+        if (pair == _selectedPair)
+        {
+          ShowError(string.Format(_currentCulture, GetText("StatusHistoryInvalid"), pair.DisplayName));
+        }
+      }
+      finally
+      {
+        if (ReferenceEquals(_historyLoadCancellation, cancellation))
+        {
+          _historyLoadCancellation = null;
+          _isLoadingHistory = false;
+          if (_refreshPending && !_lifetimeCancellation.IsCancellationRequested)
+          {
+            _refreshPending = false;
+            _ = RefreshPriceAsync();
+          }
+        }
+        cancellation.Dispose();
+      }
+    }
+
+    private async Task<List<PricePoint>> ReadHistoryAsync(TradingPair pair, CancellationToken cancellationToken)
+    {
+      var filePath = System.IO.Path.Combine(AppContext.BaseDirectory, $"{pair.ProductId}.jsonl");
+      await _historyFileSemaphore.WaitAsync(cancellationToken);
+      try
+      {
+        await using var stream = new FileStream(
+          filePath,
+          FileMode.Open,
+          FileAccess.Read,
+          FileShare.Read,
+          4096,
+          FileOptions.Asynchronous | FileOptions.SequentialScan);
+        using var reader = new StreamReader(stream);
+        var history = new List<PricePoint>(CompactHistoryThreshold);
+        string? line;
+        while ((line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false)) is not null)
+        {
+          if (string.IsNullOrWhiteSpace(line))
+          {
+            continue;
+          }
+
+          var record = JsonSerializer.Deserialize<SavedPriceRecord>(line);
+          if (record is null ||
+              record.Timestamp == default ||
+              record.ProductId != pair.ProductId ||
+              record.Currency != pair.Currency ||
+              record.Price <= 0)
+          {
+            throw new InvalidDataException();
+          }
+
+          AddHistoryPoint(history, new PricePoint(record.Timestamp, record.Price));
+        }
+
+        return history;
+      }
+      finally
+      {
+        _historyFileSemaphore.Release();
+      }
+    }
+
+    private static void AddHistoryPoint(List<PricePoint> history, PricePoint point)
+    {
+      history.Add(point);
+      if (history.Count <= CompactHistoryThreshold)
+      {
+        return;
+      }
+
+      var compacted = new List<PricePoint>((history.Count + 1) / 2);
+      for (var i = 0; i + 1 < history.Count; i += 2)
+      {
+        var first = history[i];
+        var second = history[i + 1];
+        var sampleCount = first.SampleCount + second.SampleCount;
+        var elapsedTicks = (decimal)(second.Timestamp - first.Timestamp).Ticks * second.SampleCount / sampleCount;
+        var timestamp = first.Timestamp + TimeSpan.FromTicks((long)elapsedTicks);
+        var price = (first.Price * first.SampleCount + second.Price * second.SampleCount) / sampleCount;
+        compacted.Add(new PricePoint(timestamp, price, sampleCount));
+      }
+
+      if (history.Count % 2 == 1)
+      {
+        compacted.Add(history[^1]);
+      }
+
+      history.Clear();
+      history.AddRange(compacted);
+    }
+
+    private async Task SavePriceAsync(
       TradingPair pair,
       PricePoint point,
       CancellationToken cancellationToken)
@@ -317,7 +476,15 @@ namespace BTCTicker
       var filePath = System.IO.Path.Combine(AppContext.BaseDirectory, $"{pair.ProductId}.jsonl");
       var record = new SavedPriceRecord(point.Timestamp, pair.ProductId, pair.Currency, point.Price);
       var jsonLine = JsonSerializer.Serialize(record) + Environment.NewLine;
-      await File.AppendAllTextAsync(filePath, jsonLine, cancellationToken);
+      await _historyFileSemaphore.WaitAsync(cancellationToken);
+      try
+      {
+        await File.AppendAllTextAsync(filePath, jsonLine, cancellationToken);
+      }
+      finally
+      {
+        _historyFileSemaphore.Release();
+      }
     }
 
     private AppSettings LoadSettings()
@@ -470,11 +637,13 @@ namespace BTCTicker
       }
 
       var points = new PointCollection();
+      var firstTimestamp = _history[0].Timestamp;
+      var timeRangeTicks = (_history[^1].Timestamp - firstTimestamp).Ticks;
       for (var i = 0; i < _history.Count; i++)
       {
-        var x = _history.Count == 1
-          ? left + plotWidth / 2
-          : left + plotWidth * i / (_history.Count - 1);
+        var x = timeRangeTicks <= 0
+          ? left + plotWidth * i / Math.Max(_history.Count - 1, 1)
+          : left + plotWidth * (_history[i].Timestamp - firstTimestamp).Ticks / timeRangeTicks;
         var y = top + (double)((maxPrice - _history[i].Price) / priceRange) * plotHeight;
         points.Add(new Point(x, y));
       }
@@ -539,7 +708,7 @@ namespace BTCTicker
       public string? Amount { get; init; }
     }
 
-    private sealed record PricePoint(DateTimeOffset Timestamp, decimal Price);
+    private sealed record PricePoint(DateTimeOffset Timestamp, decimal Price, long SampleCount = 1);
 
     private sealed record SavedPriceRecord(DateTimeOffset Timestamp, string ProductId, string Currency, decimal Price);
 

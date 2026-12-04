@@ -12,7 +12,7 @@
   <data name="IntervalSecond" xml:space="preserve"><value>1 Sekunde</value></data>
   <data name="IntervalMinute" xml:space="preserve"><value>1 Minute</value></data>
   <data name="PairLabel" xml:space="preserve"><value>PAAR · COINBASE</value></data>
-  <data name="HistoryLabel" xml:space="preserve"><value>Verlauf · höchstens 24 Std.</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>Gesamter Verlauf · Diagrammpunkte aggregiert</value></data>
   <data name="StatusConnecting" xml:space="preserve"><value>Verbindung wird hergestellt…</value></data>
   <data name="StatusFetching" xml:space="preserve"><value>Kurs wird abgerufen…</value></data>
   <data name="StatusPairChanged" xml:space="preserve"><value>Paar wird gewechselt…</value></data>
@@ -28,5 +28,8 @@
   <data name="StatusSettingsSaveError" xml:space="preserve"><value>settings.json konnte nicht gespeichert werden: {0}</value></data>
   <data name="StatusSettingsAccessError" xml:space="preserve"><value>Der Zugriff auf settings.json wurde verweigert: {0}</value></data>
   <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>settings.json ist ungültig: {0}</value></data>
+  <data name="StatusHistoryReadError" xml:space="preserve"><value>Verlauf {0} konnte nicht gelesen werden: {1}</value></data>
+  <data name="StatusHistoryAccessError" xml:space="preserve"><value>Zugriff auf Verlauf {0} wurde verweigert: {1}</value></data>
+  <data name="StatusHistoryInvalid" xml:space="preserve"><value>Die Verlaufsdatei {0} enthält eine ungültige Zeile.</value></data>
   <data name="ChartPlaceholder" xml:space="preserve"><value>Das Diagramm wird nach dem ersten Kursabruf angezeigt.</value></data>
 </root>

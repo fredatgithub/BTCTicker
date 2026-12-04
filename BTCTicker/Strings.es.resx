@@ -12,7 +12,7 @@
   <data name="IntervalSecond" xml:space="preserve"><value>1 segundo</value></data>
   <data name="IntervalMinute" xml:space="preserve"><value>1 minuto</value></data>
   <data name="PairLabel" xml:space="preserve"><value>PAR · COINBASE</value></data>
-  <data name="HistoryLabel" xml:space="preserve"><value>Historial · hasta 24 h</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>Historial completo · puntos agrupados</value></data>
   <data name="StatusConnecting" xml:space="preserve"><value>Conectando…</value></data>
   <data name="StatusFetching" xml:space="preserve"><value>Obteniendo precio…</value></data>
   <data name="StatusPairChanged" xml:space="preserve"><value>Cambiando de par…</value></data>
@@ -28,5 +28,8 @@
   <data name="StatusSettingsSaveError" xml:space="preserve"><value>No se pudo guardar settings.json: {0}</value></data>
   <data name="StatusSettingsAccessError" xml:space="preserve"><value>Se denegó el acceso a settings.json: {0}</value></data>
   <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>settings.json no es válido: {0}</value></data>
+  <data name="StatusHistoryReadError" xml:space="preserve"><value>No se pudo leer el historial de {0}: {1}</value></data>
+  <data name="StatusHistoryAccessError" xml:space="preserve"><value>Se denegó el acceso al historial de {0}: {1}</value></data>
+  <data name="StatusHistoryInvalid" xml:space="preserve"><value>El archivo de historial de {0} contiene una línea no válida.</value></data>
   <data name="ChartPlaceholder" xml:space="preserve"><value>El gráfico aparecerá después de la primera actualización del precio.</value></data>
 </root>

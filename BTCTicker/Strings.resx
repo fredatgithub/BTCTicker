@@ -12,7 +12,7 @@
   <data name="IntervalSecond" xml:space="preserve"><value>1 seconde</value></data>
   <data name="IntervalMinute" xml:space="preserve"><value>1 minute</value></data>
   <data name="PairLabel" xml:space="preserve"><value>PAIRE · COINBASE</value></data>
-  <data name="HistoryLabel" xml:space="preserve"><value>Historique · 24 h maximum</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>Historique complet · points agrégés</value></data>
   <data name="StatusConnecting" xml:space="preserve"><value>Connexion en cours…</value></data>
   <data name="StatusFetching" xml:space="preserve"><value>Récupération du cours…</value></data>
   <data name="StatusPairChanged" xml:space="preserve"><value>Changement de paire…</value></data>
@@ -28,5 +28,8 @@
   <data name="StatusSettingsSaveError" xml:space="preserve"><value>Impossible d'enregistrer settings.json : {0}</value></data>
   <data name="StatusSettingsAccessError" xml:space="preserve"><value>Accès à settings.json refusé : {0}</value></data>
   <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>Le fichier settings.json est invalide : {0}</value></data>
+  <data name="StatusHistoryReadError" xml:space="preserve"><value>Impossible de lire l’historique {0} : {1}</value></data>
+  <data name="StatusHistoryAccessError" xml:space="preserve"><value>Accès à l’historique {0} refusé : {1}</value></data>
+  <data name="StatusHistoryInvalid" xml:space="preserve"><value>Le fichier d’historique {0} contient une ligne invalide.</value></data>
   <data name="ChartPlaceholder" xml:space="preserve"><value>Le graphique apparaîtra après la première récupération du cours.</value></data>
 </root>
