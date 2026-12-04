@@ -20,7 +20,8 @@
 
         <Grid Margin="0,0,0,22">
             <StackPanel>
-                <TextBlock Text="BITCOIN / EURO"
+                <TextBlock x:Name="PairTitle"
+                           Text="BITCOIN / EURO"
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="#94A3B8" />
@@ -30,7 +31,8 @@
                                FontSize="38"
                                FontWeight="Bold"
                                Foreground="#F8FAFC" />
-                    <TextBlock Text=" €"
+                    <TextBlock x:Name="CurrencySymbol"
+                               Text=" €"
                                FontSize="25"
                                FontWeight="SemiBold"
                                Foreground="#94A3B8"
@@ -38,15 +40,30 @@
                                Margin="3,0,0,5" />
                 </StackPanel>
             </StackPanel>
-            <Border HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Background="#172033"
-                    CornerRadius="14"
-                    Padding="12,7">
-                <TextBlock Text="BTC-EUR · Coinbase"
-                           FontSize="12"
-                           Foreground="#CBD5E1" />
-            </Border>
+            <StackPanel HorizontalAlignment="Right"
+                        VerticalAlignment="Top">
+                <TextBlock Text="PAIRE · COINBASE"
+                           FontSize="10"
+                           FontWeight="SemiBold"
+                           Foreground="#94A3B8"
+                           Margin="0,0,0,6" />
+                <ComboBox x:Name="PairComboBox"
+                          Width="150"
+                          Height="38"
+                          FontSize="14"
+                          Background="White"
+                          Foreground="Black"
+                          BorderBrush="#CBD5E1"
+                          DisplayMemberPath="DisplayName">
+                    <ComboBox.ItemContainerStyle>
+                        <Style TargetType="{x:Type ComboBoxItem}">
+                            <Setter Property="Foreground" Value="Black" />
+                            <Setter Property="Background" Value="White" />
+                            <Setter Property="Padding" Value="10,7" />
+                        </Style>
+                    </ComboBox.ItemContainerStyle>
+                </ComboBox>
+            </StackPanel>
         </Grid>
 
         <Border Grid.Row="1"

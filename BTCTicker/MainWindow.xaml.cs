@@ -13,10 +13,14 @@ namespace BTCTicker
 {
   public partial class MainWindow : Window
   {
-    private const string PriceUrl = "https://api.coinbase.com/v2/prices/BTC-EUR/spot";
     private const int MaxHistoryPoints = 24 * 60;
     private static readonly HttpClient HttpClient = new();
     private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
+    private static readonly TradingPair[] TradingPairs =
+    [
+      new("BTC/EUR", "BTC-EUR", "BITCOIN / EURO", "€"),
+      new("BTC/DOL", "BTC-USD", "BITCOIN / DOLLAR", "$")
+    ];
 
     private readonly DispatcherTimer _refreshTimer = new()
     {
@@ -24,11 +28,17 @@ namespace BTCTicker
     };
     private readonly CancellationTokenSource _lifetimeCancellation = new();
     private readonly List<PricePoint> _history = [];
+    private TradingPair _selectedPair = TradingPairs[0];
     private bool _isRefreshing;
+    private bool _refreshPending;
 
     public MainWindow()
     {
       InitializeComponent();
+
+      PairComboBox.ItemsSource = TradingPairs;
+      PairComboBox.SelectedIndex = 0;
+      PairComboBox.SelectionChanged += PairComboBox_SelectionChanged;
 
       _refreshTimer.Tick += async (_, _) => await RefreshPriceAsync();
       Loaded += (_, _) =>
@@ -44,6 +54,32 @@ namespace BTCTicker
       };
     }
 
+    private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (PairComboBox.SelectedItem is not TradingPair pair || pair == _selectedPair)
+      {
+        return;
+      }
+
+      _selectedPair = pair;
+      _history.Clear();
+      PairTitle.Text = pair.Title;
+      CurrencySymbol.Text = $" {pair.Symbol}";
+      PriceText.Text = "--";
+      StatusText.Text = "Changement de paire…";
+      StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
+      RenderChart();
+
+      if (_isRefreshing)
+      {
+        _refreshPending = true;
+      }
+      else if (IsLoaded)
+      {
+        _ = RefreshPriceAsync();
+      }
+    }
+
     private async Task RefreshPriceAsync()
     {
       if (_isRefreshing)
@@ -52,18 +88,25 @@ namespace BTCTicker
       }
 
       _isRefreshing = true;
+      var selectedPair = _selectedPair;
       StatusText.Text = "Récupération du cours…";
       StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
 
       try
       {
         var response = await HttpClient.GetFromJsonAsync<CoinbasePriceResponse>(
-          PriceUrl,
+          $"https://api.coinbase.com/v2/prices/{selectedPair.ProductId}/spot",
           _lifetimeCancellation.Token);
         var amount = response?.Data?.Amount;
         if (!decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) || price <= 0)
         {
-          throw new InvalidDataException("La réponse de Coinbase ne contient pas de cours BTC-EUR valide.");
+          throw new InvalidDataException($"La réponse de Coinbase ne contient pas de cours {selectedPair.ProductId} valide.");
+        }
+
+        if (selectedPair != _selectedPair)
+        {
+          _refreshPending = true;
+          return;
         }
 
         var timestamp = DateTimeOffset.Now;
@@ -82,23 +125,40 @@ namespace BTCTicker
       }
       catch (HttpRequestException ex)
       {
-        ShowError($"Erreur réseau : {ex.Message}");
+        if (selectedPair == _selectedPair)
+        {
+          ShowError($"Erreur réseau : {ex.Message}");
+        }
       }
       catch (TaskCanceledException)
       {
-        ShowError("La demande a expiré. Nouvel essai dans une minute.");
+        if (selectedPair == _selectedPair)
+        {
+          ShowError("La demande a expiré. Nouvel essai dans une minute.");
+        }
       }
       catch (JsonException ex)
       {
-        ShowError($"Réponse invalide de Coinbase : {ex.Message}");
+        if (selectedPair == _selectedPair)
+        {
+          ShowError($"Réponse invalide de Coinbase : {ex.Message}");
+        }
       }
       catch (InvalidDataException ex)
       {
-        ShowError(ex.Message);
+        if (selectedPair == _selectedPair)
+        {
+          ShowError(ex.Message);
+        }
       }
       finally
       {
         _isRefreshing = false;
+        if (_refreshPending && !_lifetimeCancellation.IsCancellationRequested)
+        {
+          _refreshPending = false;
+          _ = RefreshPriceAsync();
+        }
       }
     }
 
@@ -161,7 +221,7 @@ namespace BTCTicker
           Stroke = new SolidColorBrush(Color.FromRgb(39, 51, 72)),
           StrokeThickness = 1
         });
-        AddText($"{price.ToString("N0", FrenchCulture)} €", 0, y - 9, left - 10,
+        AddText($"{price.ToString("N0", FrenchCulture)} {_selectedPair.Symbol}", 0, y - 9, left - 10,
           HorizontalAlignment.Right, Color.FromRgb(148, 163, 184));
       }
 
@@ -236,5 +296,7 @@ namespace BTCTicker
     }
 
     private sealed record PricePoint(DateTimeOffset Timestamp, decimal Price);
+
+    private sealed record TradingPair(string DisplayName, string ProductId, string Title, string Symbol);
   }
 }
