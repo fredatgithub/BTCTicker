@@ -29,7 +29,7 @@ namespace BTCTicker
     private static readonly TradingPair[] TradingPairs =
     [
       new("BTC/EUR", "BTC-EUR", "PairTitleEur", "€", "EUR"),
-      new("BTC/DOL", "BTC-USD", "PairTitleUsd", "$", "USD")
+      new("BTC/USD", "BTC-USD", "PairTitleUsd", "$", "USD")
     ];
 
     private readonly DispatcherTimer _refreshTimer = new()
