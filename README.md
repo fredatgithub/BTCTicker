@@ -1,1 +1,1 @@
-# BTCTicker
+# BTC Ticker
