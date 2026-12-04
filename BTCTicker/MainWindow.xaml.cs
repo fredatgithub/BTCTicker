@@ -36,6 +36,9 @@ namespace BTCTicker
     {
       InitializeComponent();
 
+      RefreshIntervalComboBox.SelectedIndex = 1;
+      RefreshIntervalComboBox.SelectionChanged += RefreshIntervalComboBox_SelectionChanged;
+
       PairComboBox.ItemsSource = TradingPairs;
       PairComboBox.SelectedIndex = 0;
       PairComboBox.SelectionChanged += PairComboBox_SelectionChanged;
@@ -52,6 +55,30 @@ namespace BTCTicker
         _lifetimeCancellation.Cancel();
         _lifetimeCancellation.Dispose();
       };
+    }
+
+    private void RefreshIntervalComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (RefreshIntervalComboBox.SelectedItem is not ComboBoxItem item ||
+          !int.TryParse(item.Tag?.ToString(), CultureInfo.InvariantCulture, out var seconds))
+      {
+        return;
+      }
+
+      _refreshTimer.Stop();
+      _refreshTimer.Interval = TimeSpan.FromSeconds(seconds);
+      if (IsLoaded)
+      {
+        _refreshTimer.Start();
+        if (_isRefreshing)
+        {
+          _refreshPending = true;
+        }
+        else
+        {
+          _ = RefreshPriceAsync();
+        }
+      }
     }
 
     private void PairComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

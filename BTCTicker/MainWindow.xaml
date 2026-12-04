@@ -40,21 +40,47 @@
                                Margin="3,0,0,5" />
                 </StackPanel>
             </StackPanel>
-            <StackPanel HorizontalAlignment="Right"
+            <StackPanel Orientation="Horizontal"
+                        HorizontalAlignment="Right"
                         VerticalAlignment="Top">
-                <TextBlock Text="PAIRE · COINBASE"
-                           FontSize="10"
-                           FontWeight="SemiBold"
-                           Foreground="#94A3B8"
-                           Margin="0,0,0,6" />
-                <ComboBox x:Name="PairComboBox"
-                          Width="150"
-                          Height="38"
-                          FontSize="14"
-                          Background="White"
-                          Foreground="Black"
-                          BorderBrush="#CBD5E1"
-                          DisplayMemberPath="DisplayName">
+                <StackPanel Margin="0,0,12,0">
+                    <TextBlock Text="RAFRAÎCHISSEMENT"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,6" />
+                    <ComboBox x:Name="RefreshIntervalComboBox"
+                              Width="125"
+                              Height="38"
+                              FontSize="14"
+                              Background="White"
+                              Foreground="Black"
+                              BorderBrush="#CBD5E1">
+                        <ComboBoxItem Content="1 seconde" Tag="1" />
+                        <ComboBoxItem Content="1 minute" Tag="60" />
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="{x:Type ComboBoxItem}">
+                                <Setter Property="Foreground" Value="Black" />
+                                <Setter Property="Background" Value="White" />
+                                <Setter Property="Padding" Value="10,7" />
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="PAIRE · COINBASE"
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,6" />
+                    <ComboBox x:Name="PairComboBox"
+                              Width="150"
+                              Height="38"
+                              FontSize="14"
+                              Background="White"
+                              Foreground="Black"
+                              BorderBrush="#CBD5E1"
+                              DisplayMemberPath="DisplayName">
                     <ComboBox.ItemContainerStyle>
                         <Style TargetType="{x:Type ComboBoxItem}">
                             <Setter Property="Foreground" Value="Black" />
@@ -62,7 +88,8 @@
                             <Setter Property="Padding" Value="10,7" />
                         </Style>
                     </ComboBox.ItemContainerStyle>
-                </ComboBox>
+                    </ComboBox>
+                </StackPanel>
             </StackPanel>
         </Grid>
 
