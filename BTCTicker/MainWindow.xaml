@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
         Title=""
+        Icon="appicon.ico"
         Height="560"
         Width="900"
         MinHeight="420"
