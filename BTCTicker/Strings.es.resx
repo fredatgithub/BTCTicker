@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>BTC ticker</value></data>
+  <data name="PairTitleEur" xml:space="preserve"><value>BITCOIN / EURO</value></data>
+  <data name="PairTitleUsd" xml:space="preserve"><value>BITCOIN / DÓLAR</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>IDIOMA</value></data>
+  <data name="RefreshIntervalLabel" xml:space="preserve"><value>INTERVALO</value></data>
+  <data name="IntervalSecond" xml:space="preserve"><value>1 segundo</value></data>
+  <data name="IntervalMinute" xml:space="preserve"><value>1 minuto</value></data>
+  <data name="PairLabel" xml:space="preserve"><value>PAR · COINBASE</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>Historial · hasta 24 h</value></data>
+  <data name="StatusConnecting" xml:space="preserve"><value>Conectando…</value></data>
+  <data name="StatusFetching" xml:space="preserve"><value>Obteniendo precio…</value></data>
+  <data name="StatusPairChanged" xml:space="preserve"><value>Cambiando de par…</value></data>
+  <data name="StatusUpdated" xml:space="preserve"><value>Actualizado a las {0} · intervalo: {1}</value></data>
+  <data name="StatusNetworkError" xml:space="preserve"><value>Error de red: {0}</value></data>
+  <data name="StatusTimeout" xml:space="preserve"><value>La solicitud ha caducado. Se reintentará en el siguiente intervalo.</value></data>
+  <data name="StatusInvalidResponse" xml:space="preserve"><value>Respuesta no válida de Coinbase: {0}</value></data>
+  <data name="StatusInvalidPrice" xml:space="preserve"><value>La respuesta de Coinbase no contiene un precio válido de {0}.</value></data>
+  <data name="StatusSavePriceError" xml:space="preserve"><value>Precio obtenido, pero no se pudo guardar el JSON: {0}</value></data>
+  <data name="StatusSavePriceAccessError" xml:space="preserve"><value>Precio obtenido, pero se denegó el acceso al archivo JSON: {0}</value></data>
+  <data name="StatusSettingsInvalid" xml:space="preserve"><value>settings.json contiene valores no válidos. Se usarán los valores predeterminados.</value></data>
+  <data name="StatusSettingsReadError" xml:space="preserve"><value>No se pudo leer settings.json: {0}</value></data>
+  <data name="StatusSettingsSaveError" xml:space="preserve"><value>No se pudo guardar settings.json: {0}</value></data>
+  <data name="StatusSettingsAccessError" xml:space="preserve"><value>Se denegó el acceso a settings.json: {0}</value></data>
+  <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>settings.json no es válido: {0}</value></data>
+  <data name="ChartPlaceholder" xml:space="preserve"><value>El gráfico aparecerá después de la primera actualización del precio.</value></data>
+</root>

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Net.Http.Json;
+using System.Resources;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -15,11 +16,19 @@ namespace BTCTicker
   {
     private const int MaxHistoryPoints = 24 * 60;
     private static readonly HttpClient HttpClient = new();
-    private static readonly CultureInfo FrenchCulture = CultureInfo.GetCultureInfo("fr-FR");
+    private static readonly ResourceManager StringResources =
+      new("BTCTicker.Strings", typeof(MainWindow).Assembly);
+    private static readonly LanguageOption[] Languages =
+    [
+      new("Français", "fr-FR"),
+      new("English", "en"),
+      new("Español", "es"),
+      new("Deutsch", "de")
+    ];
     private static readonly TradingPair[] TradingPairs =
     [
-      new("BTC/EUR", "BTC-EUR", "BITCOIN / EURO", "€", "EUR"),
-      new("BTC/DOL", "BTC-USD", "BITCOIN / DOLLAR", "$", "USD")
+      new("BTC/EUR", "BTC-EUR", "PairTitleEur", "€", "EUR"),
+      new("BTC/DOL", "BTC-USD", "PairTitleUsd", "$", "USD")
     ];
 
     private readonly DispatcherTimer _refreshTimer = new()
@@ -29,9 +38,12 @@ namespace BTCTicker
     private readonly CancellationTokenSource _lifetimeCancellation = new();
     private readonly List<PricePoint> _history = [];
     private TradingPair _selectedPair = TradingPairs[0];
+    private LanguageOption _selectedLanguage = Languages[0];
+    private CultureInfo _currentCulture = CultureInfo.GetCultureInfo("fr-FR");
     private bool _isRefreshing;
     private bool _refreshPending;
-    private string? _settingsLoadError;
+    private string? _settingsLoadErrorKey;
+    private string? _settingsLoadErrorDetail;
 
     public MainWindow()
     {
@@ -40,23 +52,36 @@ namespace BTCTicker
       var settings = LoadSettings();
       _selectedPair = TradingPairs.FirstOrDefault(pair => pair.ProductId == settings.ProductId)
         ?? TradingPairs[0];
+      _selectedLanguage = Languages.FirstOrDefault(language => language.CultureName == settings.Language)
+        ?? Languages[0];
+      _currentCulture = CultureInfo.GetCultureInfo(_selectedLanguage.CultureName);
+
       PairComboBox.ItemsSource = TradingPairs;
       PairComboBox.SelectedItem = _selectedPair;
-      UpdatePairDisplay(_selectedPair);
+      LanguageComboBox.ItemsSource = Languages;
+      LanguageComboBox.SelectedItem = _selectedLanguage;
 
       RefreshIntervalComboBox.SelectedIndex = settings.RefreshIntervalSeconds == 1 ? 0 : 1;
       _refreshTimer.Interval = TimeSpan.FromSeconds(settings.RefreshIntervalSeconds);
+      ApplyLocalization();
+
       RefreshIntervalComboBox.SelectionChanged += RefreshIntervalComboBox_SelectionChanged;
       PairComboBox.SelectionChanged += PairComboBox_SelectionChanged;
+      LanguageComboBox.SelectionChanged += LanguageComboBox_SelectionChanged;
 
       _refreshTimer.Tick += async (_, _) => await RefreshPriceAsync();
       Loaded += (_, _) =>
       {
         _refreshTimer.Start();
         _ = RefreshPriceAsync();
-        if (_settingsLoadError is not null)
+        if (_settingsLoadErrorKey is not null)
         {
-          ShowError(_settingsLoadError);
+          var message = GetText(_settingsLoadErrorKey);
+          if (_settingsLoadErrorDetail is not null)
+          {
+            message = string.Format(_currentCulture, message, _settingsLoadErrorDetail);
+          }
+          ShowError(message);
         }
       };
       Closed += (_, _) =>
@@ -104,7 +129,7 @@ namespace BTCTicker
       UpdatePairDisplay(pair);
       _history.Clear();
       PriceText.Text = "--";
-      StatusText.Text = "Changement de paire…";
+      StatusText.Text = GetText("StatusPairChanged");
       StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
       RenderChart();
 
@@ -120,10 +145,62 @@ namespace BTCTicker
       SaveSettings();
     }
 
+    private void LanguageComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+      if (LanguageComboBox.SelectedItem is not LanguageOption language || language == _selectedLanguage)
+      {
+        return;
+      }
+
+      _selectedLanguage = language;
+      _currentCulture = CultureInfo.GetCultureInfo(language.CultureName);
+      ApplyLocalization();
+      if (_history.Count > 0)
+      {
+        PriceText.Text = _history[^1].Price.ToString("N2", _currentCulture);
+      }
+      SaveSettings();
+    }
+
+    private void ApplyLocalization()
+    {
+      Title = GetText("WindowTitle");
+      LanguageLabel.Text = GetText("LanguageLabel");
+      RefreshIntervalLabel.Text = GetText("RefreshIntervalLabel");
+      PairLabel.Text = GetText("PairLabel");
+      HistoryLabel.Text = GetText("HistoryLabel");
+
+      ((ComboBoxItem)RefreshIntervalComboBox.Items[0]).Content = GetText("IntervalSecond");
+      ((ComboBoxItem)RefreshIntervalComboBox.Items[1]).Content = GetText("IntervalMinute");
+
+      UpdatePairDisplay(_selectedPair);
+      StatusText.Text = _history.Count > 0
+        ? FormatUpdatedStatus(_history[^1])
+        : GetText(_isRefreshing ? "StatusFetching" : "StatusConnecting");
+      StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
+      RenderChart();
+    }
+
     private void UpdatePairDisplay(TradingPair pair)
     {
-      PairTitle.Text = pair.Title;
+      PairTitle.Text = GetText(pair.TitleResourceKey);
       CurrencySymbol.Text = $" {pair.Symbol}";
+    }
+
+    private string GetText(string key)
+    {
+      return StringResources.GetString(key, _currentCulture)
+        ?? throw new InvalidOperationException($"Missing localization resource: {key}");
+    }
+
+    private string FormatUpdatedStatus(PricePoint point)
+    {
+      var interval = (RefreshIntervalComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? string.Empty;
+      return string.Format(
+        _currentCulture,
+        GetText("StatusUpdated"),
+        point.Timestamp.ToString("T", _currentCulture),
+        interval);
     }
 
     private async Task RefreshPriceAsync()
@@ -135,7 +212,7 @@ namespace BTCTicker
 
       _isRefreshing = true;
       var selectedPair = _selectedPair;
-      StatusText.Text = "Récupération du cours…";
+      StatusText.Text = GetText("StatusFetching");
       StatusText.Foreground = new SolidColorBrush(Color.FromRgb(148, 163, 184));
 
       try
@@ -146,7 +223,10 @@ namespace BTCTicker
         var amount = response?.Data?.Amount;
         if (!decimal.TryParse(amount, NumberStyles.Number, CultureInfo.InvariantCulture, out var price) || price <= 0)
         {
-          throw new InvalidDataException($"La réponse de Coinbase ne contient pas de cours {selectedPair.ProductId} valide.");
+          throw new InvalidDataException(string.Format(
+            _currentCulture,
+            GetText("StatusInvalidPrice"),
+            selectedPair.ProductId));
         }
 
         if (selectedPair != _selectedPair)
@@ -162,29 +242,28 @@ namespace BTCTicker
           _history.RemoveAt(0);
         }
 
-        PriceText.Text = price.ToString("N2", FrenchCulture);
+        PriceText.Text = price.ToString("N2", _currentCulture);
         RenderChart();
         try
         {
           await SavePriceAsync(selectedPair, point, _lifetimeCancellation.Token);
           if (selectedPair == _selectedPair)
           {
-            var interval = (RefreshIntervalComboBox.SelectedItem as ComboBoxItem)?.Content?.ToString();
-            StatusText.Text = $"Mis à jour à {point.Timestamp.ToString("HH:mm:ss", FrenchCulture)} · intervalle : {interval}";
+            StatusText.Text = FormatUpdatedStatus(point);
           }
         }
         catch (IOException ex)
         {
           if (selectedPair == _selectedPair)
           {
-            ShowError($"Cours récupéré, mais enregistrement JSON impossible : {ex.Message}");
+            ShowError(string.Format(_currentCulture, GetText("StatusSavePriceError"), ex.Message));
           }
         }
         catch (UnauthorizedAccessException ex)
         {
           if (selectedPair == _selectedPair)
           {
-            ShowError($"Cours récupéré, mais accès au fichier JSON refusé : {ex.Message}");
+            ShowError(string.Format(_currentCulture, GetText("StatusSavePriceAccessError"), ex.Message));
           }
         }
       }
@@ -195,21 +274,21 @@ namespace BTCTicker
       {
         if (selectedPair == _selectedPair)
         {
-          ShowError($"Erreur réseau : {ex.Message}");
+          ShowError(string.Format(_currentCulture, GetText("StatusNetworkError"), ex.Message));
         }
       }
       catch (TaskCanceledException)
       {
         if (selectedPair == _selectedPair)
         {
-          ShowError("La demande a expiré. Nouvel essai dans une minute.");
+          ShowError(GetText("StatusTimeout"));
         }
       }
       catch (JsonException ex)
       {
         if (selectedPair == _selectedPair)
         {
-          ShowError($"Réponse invalide de Coinbase : {ex.Message}");
+          ShowError(string.Format(_currentCulture, GetText("StatusInvalidResponse"), ex.Message));
         }
       }
       catch (InvalidDataException ex)
@@ -243,7 +322,7 @@ namespace BTCTicker
 
     private AppSettings LoadSettings()
     {
-      var defaultSettings = new AppSettings(TradingPairs[0].ProductId, 60);
+      var defaultSettings = new AppSettings(TradingPairs[0].ProductId, 60, "fr-FR");
       try
       {
         var json = File.ReadAllText(GetSettingsFilePath());
@@ -253,10 +332,21 @@ namespace BTCTicker
             TradingPairs.Any(pair => pair.ProductId == settings.ProductId) &&
             settings.RefreshIntervalSeconds is 1 or 60)
         {
-          return settings;
+          if (settings.Language is null)
+          {
+            return settings with { Language = defaultSettings.Language };
+          }
+
+          if (Languages.Any(language => language.CultureName == settings.Language))
+          {
+            return settings;
+          }
+
+          _settingsLoadErrorKey = "StatusSettingsInvalid";
+          return settings with { Language = defaultSettings.Language };
         }
 
-        _settingsLoadError = "Le fichier settings.json contient des valeurs invalides. Les valeurs par défaut sont utilisées.";
+        _settingsLoadErrorKey = "StatusSettingsInvalid";
       }
       catch (FileNotFoundException)
       {
@@ -268,15 +358,18 @@ namespace BTCTicker
       }
       catch (IOException ex)
       {
-        _settingsLoadError = $"Impossible de lire settings.json : {ex.Message}";
+        _settingsLoadErrorKey = "StatusSettingsReadError";
+        _settingsLoadErrorDetail = ex.Message;
       }
       catch (UnauthorizedAccessException ex)
       {
-        _settingsLoadError = $"Accès à settings.json refusé : {ex.Message}";
+        _settingsLoadErrorKey = "StatusSettingsAccessError";
+        _settingsLoadErrorDetail = ex.Message;
       }
       catch (JsonException ex)
       {
-        _settingsLoadError = $"Le fichier settings.json est invalide : {ex.Message}";
+        _settingsLoadErrorKey = "StatusSettingsFileInvalid";
+        _settingsLoadErrorDetail = ex.Message;
       }
 
       return defaultSettings;
@@ -290,19 +383,21 @@ namespace BTCTicker
         return;
       }
 
-      var settings = new AppSettings(_selectedPair.ProductId, intervalSeconds);
+      var settings = new AppSettings(_selectedPair.ProductId, intervalSeconds, _selectedLanguage.CultureName);
       var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
       try
       {
         File.WriteAllText(GetSettingsFilePath(), json);
+        _settingsLoadErrorKey = null;
+        _settingsLoadErrorDetail = null;
       }
       catch (IOException ex)
       {
-        ShowError($"Impossible d'enregistrer settings.json : {ex.Message}");
+        ShowError(string.Format(_currentCulture, GetText("StatusSettingsSaveError"), ex.Message));
       }
       catch (UnauthorizedAccessException ex)
       {
-        ShowError($"Accès à settings.json refusé : {ex.Message}");
+        ShowError(string.Format(_currentCulture, GetText("StatusSettingsAccessError"), ex.Message));
       }
     }
 
@@ -327,7 +422,7 @@ namespace BTCTicker
       ChartCanvas.Children.Clear();
       if (_history.Count == 0)
       {
-        AddText("Le graphique apparaîtra après la première récupération du cours.",
+        AddText(GetText("ChartPlaceholder"),
           0, ChartCanvas.ActualHeight / 2 - 9, ChartCanvas.ActualWidth,
           HorizontalAlignment.Center, Color.FromRgb(148, 163, 184));
         return;
@@ -370,7 +465,7 @@ namespace BTCTicker
           Stroke = new SolidColorBrush(Color.FromRgb(39, 51, 72)),
           StrokeThickness = 1
         });
-        AddText($"{price.ToString("N0", FrenchCulture)} {_selectedPair.Symbol}", 0, y - 9, left - 10,
+        AddText($"{price.ToString("N0", _currentCulture)} {_selectedPair.Symbol}", 0, y - 9, left - 10,
           HorizontalAlignment.Right, Color.FromRgb(148, 163, 184));
       }
 
@@ -408,9 +503,9 @@ namespace BTCTicker
       Canvas.SetLeft(marker, lastPoint.X - 4.5);
       Canvas.SetTop(marker, lastPoint.Y - 4.5);
 
-      AddText(_history[0].Timestamp.ToString("HH:mm", FrenchCulture),
+      AddText(_history[0].Timestamp.ToString("t", _currentCulture),
         left, height - bottom + 8, 60, HorizontalAlignment.Left, Color.FromRgb(148, 163, 184));
-      AddText(_history[^1].Timestamp.ToString("HH:mm", FrenchCulture),
+      AddText(_history[^1].Timestamp.ToString("t", _currentCulture),
         left + plotWidth - 60, height - bottom + 8, 60,
         HorizontalAlignment.Right, Color.FromRgb(148, 163, 184));
     }
@@ -448,8 +543,10 @@ namespace BTCTicker
 
     private sealed record SavedPriceRecord(DateTimeOffset Timestamp, string ProductId, string Currency, decimal Price);
 
-    private sealed record TradingPair(string DisplayName, string ProductId, string Title, string Symbol, string Currency);
+    private sealed record TradingPair(string DisplayName, string ProductId, string TitleResourceKey, string Symbol, string Currency);
 
-    private sealed record AppSettings(string ProductId, int RefreshIntervalSeconds);
+    private sealed record LanguageOption(string DisplayName, string CultureName);
+
+    private sealed record AppSettings(string? ProductId, int RefreshIntervalSeconds, string? Language);
   }
 }

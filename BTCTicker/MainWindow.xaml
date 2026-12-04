@@ -4,11 +4,11 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d"
-        Title="BTC ticker"
+        Title=""
         Height="560"
         Width="900"
         MinHeight="420"
-        MinWidth="600"
+        MinWidth="640"
         Background="#0B1220"
         Foreground="#E5E7EB">
     <Grid Margin="28">
@@ -21,7 +21,7 @@
         <Grid Margin="0,0,0,22">
             <StackPanel>
                 <TextBlock x:Name="PairTitle"
-                           Text="BITCOIN / EURO"
+                           Text=""
                            FontSize="13"
                            FontWeight="SemiBold"
                            Foreground="#94A3B8" />
@@ -32,7 +32,7 @@
                                FontWeight="Bold"
                                Foreground="#F8FAFC" />
                     <TextBlock x:Name="CurrencySymbol"
-                               Text=" €"
+                               Text=""
                                FontSize="25"
                                FontWeight="SemiBold"
                                Foreground="#94A3B8"
@@ -43,21 +43,46 @@
             <StackPanel Orientation="Horizontal"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top">
-                <StackPanel Margin="0,0,12,0">
-                    <TextBlock Text="RAFRAÎCHISSEMENT"
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock x:Name="LanguageLabel"
+                               Text=""
+                               FontSize="10"
+                               FontWeight="SemiBold"
+                               Foreground="#94A3B8"
+                               Margin="0,0,0,6" />
+                    <ComboBox x:Name="LanguageComboBox"
+                              Width="110"
+                              Height="38"
+                              FontSize="14"
+                              Background="White"
+                              Foreground="Black"
+                              BorderBrush="#CBD5E1"
+                              DisplayMemberPath="DisplayName">
+                        <ComboBox.ItemContainerStyle>
+                            <Style TargetType="{x:Type ComboBoxItem}">
+                                <Setter Property="Foreground" Value="Black" />
+                                <Setter Property="Background" Value="White" />
+                                <Setter Property="Padding" Value="10,7" />
+                            </Style>
+                        </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Margin="0,0,8,0">
+                    <TextBlock x:Name="RefreshIntervalLabel"
+                               Text=""
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="#94A3B8"
                                Margin="0,0,0,6" />
                     <ComboBox x:Name="RefreshIntervalComboBox"
-                              Width="125"
+                              Width="110"
                               Height="38"
                               FontSize="14"
                               Background="White"
                               Foreground="Black"
                               BorderBrush="#CBD5E1">
-                        <ComboBoxItem Content="1 seconde" Tag="1" />
-                        <ComboBoxItem Content="1 minute" Tag="60" />
+                        <ComboBoxItem Content="" Tag="1" />
+                        <ComboBoxItem Content="" Tag="60" />
                         <ComboBox.ItemContainerStyle>
                             <Style TargetType="{x:Type ComboBoxItem}">
                                 <Setter Property="Foreground" Value="Black" />
@@ -68,13 +93,14 @@
                     </ComboBox>
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="PAIRE · COINBASE"
+                    <TextBlock x:Name="PairLabel"
+                               Text=""
                                FontSize="10"
                                FontWeight="SemiBold"
                                Foreground="#94A3B8"
                                Margin="0,0,0,6" />
                     <ComboBox x:Name="PairComboBox"
-                              Width="150"
+                              Width="140"
                               Height="38"
                               FontSize="14"
                               Background="White"
@@ -105,12 +131,13 @@
         </Border>
 
         <Grid Grid.Row="2" Margin="2,14,2,0">
-            <TextBlock Text="Historique · 24 h maximum"
+            <TextBlock x:Name="HistoryLabel"
+                       Text=""
                        FontSize="12"
                        Foreground="#94A3B8"
                        VerticalAlignment="Center" />
             <TextBlock x:Name="StatusText"
-                       Text="Connexion en cours…"
+                       Text=""
                        FontSize="12"
                        Foreground="#94A3B8"
                        HorizontalAlignment="Right"

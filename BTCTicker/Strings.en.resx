@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>BTC ticker</value></data>
+  <data name="PairTitleEur" xml:space="preserve"><value>BITCOIN / EURO</value></data>
+  <data name="PairTitleUsd" xml:space="preserve"><value>BITCOIN / DOLLAR</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>LANGUAGE</value></data>
+  <data name="RefreshIntervalLabel" xml:space="preserve"><value>REFRESH INTERVAL</value></data>
+  <data name="IntervalSecond" xml:space="preserve"><value>1 second</value></data>
+  <data name="IntervalMinute" xml:space="preserve"><value>1 minute</value></data>
+  <data name="PairLabel" xml:space="preserve"><value>PAIR · COINBASE</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>History · up to 24 h</value></data>
+  <data name="StatusConnecting" xml:space="preserve"><value>Connecting…</value></data>
+  <data name="StatusFetching" xml:space="preserve"><value>Fetching price…</value></data>
+  <data name="StatusPairChanged" xml:space="preserve"><value>Changing pair…</value></data>
+  <data name="StatusUpdated" xml:space="preserve"><value>Updated at {0} · interval: {1}</value></data>
+  <data name="StatusNetworkError" xml:space="preserve"><value>Network error: {0}</value></data>
+  <data name="StatusTimeout" xml:space="preserve"><value>The request timed out. Retrying at the next interval.</value></data>
+  <data name="StatusInvalidResponse" xml:space="preserve"><value>Invalid response from Coinbase: {0}</value></data>
+  <data name="StatusInvalidPrice" xml:space="preserve"><value>The Coinbase response does not contain a valid {0} price.</value></data>
+  <data name="StatusSavePriceError" xml:space="preserve"><value>Price retrieved, but could not save JSON: {0}</value></data>
+  <data name="StatusSavePriceAccessError" xml:space="preserve"><value>Price retrieved, but access to the JSON file was denied: {0}</value></data>
+  <data name="StatusSettingsInvalid" xml:space="preserve"><value>settings.json contains invalid values. Defaults will be used.</value></data>
+  <data name="StatusSettingsReadError" xml:space="preserve"><value>Could not read settings.json: {0}</value></data>
+  <data name="StatusSettingsSaveError" xml:space="preserve"><value>Could not save settings.json: {0}</value></data>
+  <data name="StatusSettingsAccessError" xml:space="preserve"><value>Access to settings.json was denied: {0}</value></data>
+  <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>settings.json is invalid: {0}</value></data>
+  <data name="ChartPlaceholder" xml:space="preserve"><value>The chart will appear after the first price update.</value></data>
+</root>

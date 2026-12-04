@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="WindowTitle" xml:space="preserve"><value>BTC-Ticker</value></data>
+  <data name="PairTitleEur" xml:space="preserve"><value>BITCOIN / EURO</value></data>
+  <data name="PairTitleUsd" xml:space="preserve"><value>BITCOIN / DOLLAR</value></data>
+  <data name="LanguageLabel" xml:space="preserve"><value>SPRACHE</value></data>
+  <data name="RefreshIntervalLabel" xml:space="preserve"><value>AKTUALISIERUNG</value></data>
+  <data name="IntervalSecond" xml:space="preserve"><value>1 Sekunde</value></data>
+  <data name="IntervalMinute" xml:space="preserve"><value>1 Minute</value></data>
+  <data name="PairLabel" xml:space="preserve"><value>PAAR · COINBASE</value></data>
+  <data name="HistoryLabel" xml:space="preserve"><value>Verlauf · höchstens 24 Std.</value></data>
+  <data name="StatusConnecting" xml:space="preserve"><value>Verbindung wird hergestellt…</value></data>
+  <data name="StatusFetching" xml:space="preserve"><value>Kurs wird abgerufen…</value></data>
+  <data name="StatusPairChanged" xml:space="preserve"><value>Paar wird gewechselt…</value></data>
+  <data name="StatusUpdated" xml:space="preserve"><value>Aktualisiert um {0} · Intervall: {1}</value></data>
+  <data name="StatusNetworkError" xml:space="preserve"><value>Netzwerkfehler: {0}</value></data>
+  <data name="StatusTimeout" xml:space="preserve"><value>Zeitüberschreitung. Neuer Versuch im nächsten Intervall.</value></data>
+  <data name="StatusInvalidResponse" xml:space="preserve"><value>Ungültige Antwort von Coinbase: {0}</value></data>
+  <data name="StatusInvalidPrice" xml:space="preserve"><value>Die Coinbase-Antwort enthält keinen gültigen {0}-Kurs.</value></data>
+  <data name="StatusSavePriceError" xml:space="preserve"><value>Kurs abgerufen, aber JSON konnte nicht gespeichert werden: {0}</value></data>
+  <data name="StatusSavePriceAccessError" xml:space="preserve"><value>Kurs abgerufen, aber der Zugriff auf die JSON-Datei wurde verweigert: {0}</value></data>
+  <data name="StatusSettingsInvalid" xml:space="preserve"><value>settings.json enthält ungültige Werte. Die Standardwerte werden verwendet.</value></data>
+  <data name="StatusSettingsReadError" xml:space="preserve"><value>settings.json konnte nicht gelesen werden: {0}</value></data>
+  <data name="StatusSettingsSaveError" xml:space="preserve"><value>settings.json konnte nicht gespeichert werden: {0}</value></data>
+  <data name="StatusSettingsAccessError" xml:space="preserve"><value>Der Zugriff auf settings.json wurde verweigert: {0}</value></data>
+  <data name="StatusSettingsFileInvalid" xml:space="preserve"><value>settings.json ist ungültig: {0}</value></data>
+  <data name="ChartPlaceholder" xml:space="preserve"><value>Das Diagramm wird nach dem ersten Kursabruf angezeigt.</value></data>
+</root>
