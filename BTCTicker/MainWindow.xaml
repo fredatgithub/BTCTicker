@@ -1,12 +1,76 @@
-﻿<Window x:Class="BTCTicker.MainWindow"
+<Window x:Class="BTCTicker.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:BTCTicker"
         mc:Ignorable="d"
-        Title="BTC ticker" Height="450" Width="800">
-    <Grid>
+        Title="BTC ticker"
+        Height="560"
+        Width="900"
+        MinHeight="420"
+        MinWidth="600"
+        Background="#0B1220"
+        Foreground="#E5E7EB">
+    <Grid Margin="28">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
+        <Grid Margin="0,0,0,22">
+            <StackPanel>
+                <TextBlock Text="BITCOIN / EURO"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="#94A3B8" />
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock x:Name="PriceText"
+                               Text="--"
+                               FontSize="38"
+                               FontWeight="Bold"
+                               Foreground="#F8FAFC" />
+                    <TextBlock Text=" €"
+                               FontSize="25"
+                               FontWeight="SemiBold"
+                               Foreground="#94A3B8"
+                               VerticalAlignment="Bottom"
+                               Margin="3,0,0,5" />
+                </StackPanel>
+            </StackPanel>
+            <Border HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Background="#172033"
+                    CornerRadius="14"
+                    Padding="12,7">
+                <TextBlock Text="BTC-EUR · Coinbase"
+                           FontSize="12"
+                           Foreground="#CBD5E1" />
+            </Border>
+        </Grid>
+
+        <Border Grid.Row="1"
+                Background="#111A2B"
+                BorderBrush="#1E293B"
+                BorderThickness="1"
+                CornerRadius="12"
+                Padding="8">
+            <Canvas x:Name="ChartCanvas"
+                    ClipToBounds="True"
+                    SizeChanged="ChartCanvas_SizeChanged" />
+        </Border>
+
+        <Grid Grid.Row="2" Margin="2,14,2,0">
+            <TextBlock Text="Historique · 24 h maximum"
+                       FontSize="12"
+                       Foreground="#94A3B8"
+                       VerticalAlignment="Center" />
+            <TextBlock x:Name="StatusText"
+                       Text="Connexion en cours…"
+                       FontSize="12"
+                       Foreground="#94A3B8"
+                       HorizontalAlignment="Right"
+                       VerticalAlignment="Center" />
+        </Grid>
     </Grid>
 </Window>
